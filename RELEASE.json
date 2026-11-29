@@ -1,6 +1,7 @@
 {
-  "version": "0.1.0",
-  "publicReleaseNotes": "First public release of Latchkey, with the encrypted vault and access management workspace, optional outbound mail and a hosted demo that follows the release tag.",
+  "version": "0.1.1",
+  "previousVersion": "0.1.0",
+  "publicReleaseNotes": "The hosted demo opens an unlocked company vault with sample items, a storefront project, access review and signed evidence.",
   "migrations": [
     "0001_owner.sql",
     "0002_outbox.sql",
@@ -57,5 +58,5 @@
     "0053_business_retired.sql"
   ],
   "breaking": false,
-  "agentUpdateInstructions": "Install the locked dependencies, preserve applied migrations and buyer-held encryption keys, and follow OPERATIONS.md. This metadata prepares a future native release."
+  "agentUpdateInstructions": "Install the locked dependencies, preserve applied migrations and buyer-held encryption keys, and follow OPERATIONS.md."
 }

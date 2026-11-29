@@ -1,7 +1,7 @@
 {
   "id": "latchkey",
   "name": "Latchkey",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "maturity": "technical-foundation-not-product",
   "category": "password-secrets",
   "spine": {
