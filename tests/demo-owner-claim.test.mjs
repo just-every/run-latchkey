@@ -7,6 +7,8 @@ import {createServer} from 'node:net';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
 import {unstable_splitSqlQuery} from 'wrangler';
+import {VaultClient} from '../src/latchkey/client.mjs';
+import {ProjectClient} from '../src/latchkey/projects/client.mjs';
 const {Miniflare,convertV4MiniflareOptions,Log,LogLevel}=createRequire(import.meta.resolve('wrangler/package.json'))('miniflare');
 const issuer='https://demo.example.test',installationId='synthetic-latchkey-demo-1';
 const segment=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -38,6 +40,7 @@ test('host-signed owner claims require the configured demo runtime; installed au
    const db=await worker.getD1Database('DB');
    for(const name of (await readdir('migrations/core')).filter(n=>n.endsWith('.sql')).sort())await db.batch(unstable_splitSqlQuery(await readFile(join('migrations/core',name),'utf8')).map(sql=>db.prepare(sql)));
    const post=(data,extra={})=>dispatch(origin+'/auth/owner-claim',{method:'POST',redirect:'manual',headers:{host:new URL(origin).host,origin,'content-type':'application/json',...extra},body:JSON.stringify(data)});
+   const demoUnlock=(extra={})=>dispatch(origin+'/api/latchkey/demo/unlock',{method:'POST',headers:{origin,...extra}});
    const inputs=mode==='demo'?[{},{token:'synthetic-latchkey-invalid-claim'}]:[{},{token},...refusedTokens.map(token=>({token})),{token:'synthetic-latchkey-invalid-claim'}];
    for(const input of inputs){
     const refused=await post(input,{'x-rer-demo':'1','x-rer-owner-claim-public-keys':bindings.RER_OWNER_CLAIM_PUBLIC_KEYS??'{}'});
@@ -46,12 +49,33 @@ test('host-signed owner claims require the configured demo runtime; installed au
    if(mode==='demo'){
     const accepted=await post({token});assert.equal(accepted.status,303,await accepted.clone().text());
     const cookie=accepted.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
+    const seeded=await (await worker.getWorker()).fetch(origin+'/health',{headers:{host:new URL(origin).host,cookie}});
+    assert.equal(seeded.status,200);
     const session=await dispatch(origin+'/auth/session',{headers:{host:new URL(origin).host,cookie}});assert.equal(session.status,200);assert.equal((await session.json()).operator.email,email);
+    assert.equal((await demoUnlock()).status,403);
+    assert.equal((await demoUnlock({cookie,origin:issuer})).status,403);
+    const unlock=await demoUnlock({cookie});
+    assert.equal(unlock.status,200);
+    assert.equal(unlock.headers.get('cache-control'),'no-store');
+    const {profile,password}=await unlock.json(),client=new VaultClient(origin,{cookie,fetcher:dispatch});
+    try {
+     await client.unlock(profile,password);
+     const vaults=await client.call('vaults',{});
+     assert.equal(vaults.length,1);
+     const records=(await client.viewVault(vaults[0].id)).versions;
+     assert.ok(records.filter(row=>row.value.schema==='latchkey/item/v1').length>=4);
+     assert.ok((await new ProjectClient(client).list()).length);
+     assert.ok((await client.call('mcp/requests',{})).some(row=>row.phase==='pending'));
+    } finally {client.lock()}
     const replay=await post({token});assert.equal(replay.status,409);assert.equal(replay.headers.has('set-cookie'),false);
    }else{
     const absent=await dispatch(origin+'/auth/session',{headers:{host:new URL(origin).host}});
     assert.equal(absent.status,401,mode+': '+await absent.text());
     assert.equal((await db.prepare('SELECT count(*) AS n FROM oa_operators').first()).n,0,mode);
+    if(mode==='installed') {
+     assert.equal((await demoUnlock({'x-rer-demo':'1'})).status,404);
+     assert.equal((await db.prepare('SELECT count(*) AS n FROM lky_accounts').first()).n,0);
+    }
    }
   }finally{await worker.dispose()}
  }

@@ -2,7 +2,7 @@ import {latchkeyAgentDoor} from './latchkey/agent-door/index.ts'
 import {businessSettings} from './auth.server'
 import { runRuleSchedule } from './latchkey/rules/scheduled.mjs'
 import { withDemo } from './modules/demo/index.mjs'
-import { seedDemo } from './demo'
+import { demoUnlockResponse, seedDemo } from './demo'
 import {expireTrash} from './latchkey/lifecycle/scheduled.mjs'
 import { runReviewSchedule } from './latchkey/reviews/scheduled.mjs'
 import { latchkeyResponse } from './latchkey/service'
@@ -45,6 +45,7 @@ export default withDemo<Bindings, ExportedHandler<Bindings>>({
     }
     const auth = await authResponse(request, env)
     if (auth) return auth
+    if (path === '/api/latchkey/demo/unlock') return demoUnlockResponse(request, runtimeBindings(env))
     const vault = new URL(request.url).pathname.startsWith('/api/latchkey/') ? await latchkeyResponse(request, runtimeBindings(env), operatorAuth(runtimeBindings(env))) : null
     if (vault) return vault
     // The installed variant: the Lobby at / and the public claim state it reads.

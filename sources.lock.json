@@ -2066,7 +2066,19 @@
       "executable": false
     },
     "src/demo.ts": {
-      "sha256": "08d1689fb0b504d11bd14040fa7ab925ad5e684986ec5b86df70d99a8081f233",
+      "sha256": "faf255a6646127691c2953135ea34f25aab1214c2866d5c64c7bd1eb0c2fbff5",
+      "executable": false
+    },
+    "src/demo/activity.mjs": {
+      "sha256": "cdc7089d225da7d14421bbf067c0b3f9ce0c7a3500a1a510d5745811005e61e0",
+      "executable": false
+    },
+    "src/demo/sample.d.mts": {
+      "sha256": "359dc33b131cc39aaf7eb50f4ca2ad06b345638a223c12d614298c7c6b774091",
+      "executable": false
+    },
+    "src/demo/sample.mjs": {
+      "sha256": "db59f04ce1fbbe595640691a7b65776d52c9ac0714d087d129e52e4fcaea4e6d",
       "executable": false
     },
     "src/dev-personas.ts": {
@@ -3338,7 +3350,7 @@
       "executable": false
     },
     "src/latchkey/ui/vault.tsx": {
-      "sha256": "7bf95293620419a2d8ecfcc5d8eb3c5143478fcb18e7ec0ae64576edecfd764f",
+      "sha256": "ccc4c232dfc6bee93d6e4bf64d798046e3b5359bc6123c934ba2e5d80d37047e",
       "executable": false
     },
     "src/mail.server.d.mts": {
@@ -4694,7 +4706,7 @@
       "executable": false
     },
     "src/routes/app.vault.tsx": {
-      "sha256": "c2c39cb99b70442310691b781e4a81bb9fbd107e5d84ffe71d7b98f7ba7d9eb4",
+      "sha256": "df69af9cd786090cedaa1b5386bdb201b41b4a2fc90d842558c76c3771ecf9d5",
       "executable": false
     },
     "src/routes/share.tsx": {
@@ -4710,7 +4722,7 @@
       "executable": false
     },
     "src/server.ts": {
-      "sha256": "12f4ba8a831f0e9a6e5eaec66e0f1be6c233efaec6bb9a29401485ac3e51be80",
+      "sha256": "09e87d9b3783e5748007e3ff47da0e7bc86f92081ee0f8b1aecef7e6a628382a",
       "executable": false
     },
     "src/site/base-pages.ts": {
@@ -5014,7 +5026,7 @@
       "executable": false
     },
     "tests/demo-owner-claim.test.mjs": {
-      "sha256": "99941e9815cbfff121096e5c5f8e24cb6b9f80a0eb67ba054d5f569801d18479",
+      "sha256": "120a79c01f4cb52d0e6c22dad8aeea156976ff13b70396f506b06601bdc0d230",
       "executable": false
     },
     "tests/fixtures/cloudflare-routing.mjs": {

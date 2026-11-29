@@ -15,7 +15,7 @@ import { ReviewsPanel } from '../reviews/ui';
 import { PeopleErasure } from './people-erasure';
 import { ReceivedShares } from '../sharing/received';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TypedItems, validateItem } from './runtime.mjs';
+import { TypedItems, validateItem, VaultClient } from './runtime.mjs';
 import { download, message, type Item, type ItemRecord } from './types';
 import { Unlock } from './unlock';
 import { ItemEditor } from './editor';
@@ -30,12 +30,14 @@ import { SharingPanel } from '../sharing/ui';
 import { vaultCss } from './styles';
 import { OwnerTrust } from './owner-trust';
 import { marks } from '../../site/shell/Lockup';
+import type { SampleCredentials } from '../../demo/sample.mjs';
 
-export function VaultScreen() {
+export function VaultScreen({ demo }: { demo: boolean }) {
  const [client, setClient] = useState<any>(null), [vaults, setVaults] = useState<any[]>([]), [vault, setVault] = useState(''), [records, setRecords] = useState<ItemRecord[]>([]), [selected, setSelected] = useState('');
  const [query, setQuery] = useState(''), [error, setError] = useState(''), [pending, setPending] = useState(0), [panel, setPanel] = useState(''), [create, setCreate] = useState(false), [vaultName, setVaultName] = useState(''), [status, setStatus] = useState('');
  const [lifecycle,setLifecycle]=useState<any[]>([]),[itemLimit,setItemLimit]=useState(100),[vaultKind,setVaultKind]=useState('company');
  const [ownerTrust, setOwnerTrust] = useState<{ account: string; fingerprint: string } | null>(null), [links, setLinks] = useState<Map<string, number>>(new Map()), [readAt, setReadAt] = useState(0);
+ const [openingDemo, setOpeningDemo] = useState(demo), startedDemo = useRef(false), mounted = useRef(false);
  const activeClient = useRef<any>(null), search = useRef<HTMLInputElement>(null), menu = useRef<HTMLDetailsElement>(null), generation = useRef(0);
  const lock = useCallback(() => { generation.current++; activeClient.current?.lock(); activeClient.current = null; setClient(null); setRecords([]); setVaults([]); setVault(''); setSelected(''); setQuery(''); setPanel(''); setCreate(false); setStatus(''); setOwnerTrust(null); setLinks(new Map()); setReadAt(0); }, []);
  const run = useCallback(async (work: () => Promise<unknown>) => {
@@ -43,11 +45,12 @@ export function VaultScreen() {
   try { await work(); } catch (cause) { if (['device_revoked', 'account_key_changed', 'authority_expired', 'locked'].includes((cause as any)?.code) || activeClient.current && (cause as any)?.status === 401) lock(); if (['not_found', 'permission_denied'].includes((cause as any)?.code)) { setRecords([]); setSelected(''); setPanel(''); } setError(message(cause)); } finally { setPending(n => n - 1); }
  }, [lock]);
  useEffect(() => {
+  mounted.current = true;
   const keyboard = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); search.current?.focus(); } if (event.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); } };
   // The Settings menu is a <details>: a click anywhere else closes it.
   const outside = (event: MouseEvent) => { if (menu.current?.open && !menu.current.contains(event.target as Node)) menu.current.open = false; };
   const leave = () => activeClient.current?.lock(), returnToPage = (event: PageTransitionEvent) => { if (event.persisted) lock(); }; window.addEventListener('keydown', keyboard); window.addEventListener('click', outside); window.addEventListener('pagehide', leave); window.addEventListener('pageshow', returnToPage);
-  return () => { window.removeEventListener('keydown', keyboard); window.removeEventListener('click', outside); window.removeEventListener('pagehide', leave); window.removeEventListener('pageshow', returnToPage); activeClient.current?.lock(); };
+  return () => { mounted.current = false; window.removeEventListener('keydown', keyboard); window.removeEventListener('click', outside); window.removeEventListener('pagehide', leave); window.removeEventListener('pageshow', returnToPage); activeClient.current?.lock(); activeClient.current = null; };
  }, []);
  useEffect(() => {
   if (!client || !vault) return;
@@ -99,6 +102,27 @@ export function VaultScreen() {
   if (activeClient.current !== connected) return;
   setClient(connected); setStatus('Vault unlocked');
  };
+ const openDemo = async () => {
+  setOpeningDemo(true);
+  try {
+   await run(async () => {
+    const response = await fetch('/api/latchkey/demo/unlock', { method: 'POST', redirect: 'error' });
+    if (!response.ok) { setError('The sample vault could not be opened.'); return; }
+    const { profile, password } = await response.json<SampleCredentials>();
+    const connected = new VaultClient(location.origin);
+    try {
+     await connected.unlock(profile, password);
+     if (mounted.current) await onUnlock(connected); else connected.lock();
+    }
+    catch (cause) { connected.lock(); throw cause; }
+   });
+  } finally { setOpeningDemo(false); }
+ };
+ useEffect(() => {
+  if (!demo || startedDemo.current) return;
+  startedDemo.current = true;
+  void openDemo();
+ }, [demo]);
  const refresh = async () => { setRecords([]); setSelected(''); setPanel(''); const list = await client.call('vaults', {}); setVaults(previous => list.map((next: any) => ({ ...next, title: previous.find(v => v.id === next.id)?.title }))); const id = list.some((v: any) => v.id === vault) ? vault : list[0]?.id; if (id) await load(client, id, selected, list.find((v: any) => v.id === id)); else { setRecords([]); setSelected(''); setVault(''); setPanel(''); } };
  const save = async (item: Item, row?: ItemRecord) => {
   let result;
@@ -144,12 +168,15 @@ export function VaultScreen() {
     <button type="button" onClick={() => show('provider')}>Service provider</button><a href="/app/fleet">Company fleet</a>
     <a href="/contract">Documentation</a>
    </div></details>
-   <button type="button" className="lock" onClick={lock}>Lock vault</button></> : <><span className="locked">Vault locked</span><a className="docs" href="/contract">Documentation</a></>}
+   <button type="button" className="lock" onClick={lock}>Lock vault</button></> : <>{!openingDemo && <span className="locked">Vault locked</span>}<a className="docs" href="/contract">Documentation</a></>}
  </header>
  <main className="page" id="vault-main">
   {error && <div className="error" role="alert">{error}<button aria-label="Dismiss error" onClick={() => setError('')}>Dismiss</button></div>}
   <p className="sr-only" role="status" aria-live="polite">{pending ? 'Working…' : status}</p>
-  {!client ? <><Unlock run={run} busy={pending > 0} onUnlock={onUnlock}/><details><summary>Recover company account</summary><ScopedRecoveryFinish/></details><QuorumRestore onUnlock={onUnlock}/></> : <>
+  {!client ? demo ? <section className="detail section">
+   <h1>{openingDemo ? 'Opening sample vault…' : 'Sample vault'}</h1>
+   {!openingDemo && <button type="button" className="primary" onClick={() => void openDemo()}>Open sample vault</button>}
+  </section> : <><Unlock run={run} busy={pending > 0} onUnlock={onUnlock}/><details><summary>Recover company account</summary><ScopedRecoveryFinish/></details><QuorumRestore onUnlock={onUnlock}/></> : <>
    {vault && vaultView && <header className="page-head"><p className="crumbs"><span>Vaults</span><span aria-hidden="true">/</span><select className="vault-select" aria-label="Vault" value={vault} disabled={pending > 0} onChange={e => void run(async () => load(client, e.target.value))}>{vaults.map(v => <option key={v.id} value={v.id}>{vaultLabel(v)}</option>)}</select></p>
     <div className="head-text"><h1>{vaultLabel(current ?? { id: vault })}</h1><p className="subline">{kindLabel(current?.kind)} · {items.length === 1 ? '1 item' : `${items.length} items`}</p></div>
     <div className="head-side"><div className="head-actions"><button disabled={pending > 0} onClick={() => void run(refresh)}>Refresh</button><button className="primary" disabled={pending > 0 || !!ownerTrust || current?.permissions?.version === 2 && !current.permissions.rights.includes('create')} onClick={() => { setPanel('new'); setCreate(false); }}><Icon name="plus"/>New item</button></div>
