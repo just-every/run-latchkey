@@ -26,6 +26,7 @@ export function Hero() {
           <li className="hero-note counted"><To name="counted" /><span className="seg">{company.day} ·</span> <span className="seg">{company.items} items ·</span> <span className="seg">{company.people} people ·</span> <span className="seg">{company.machines} machines</span></li>
         </ol>
       </div>
+      <p className="in-development"><strong>In development.</strong> Latchkey keeps passwords in an encrypted vault. It cannot change them or fill them in for you yet.</p>
       <div className="hero-band">
         <p className="hero-sub">Company logins, passkeys and API keys, end-to-end encrypted and filled on every device. When one leaks or someone leaves, Latchkey changes it everywhere it's used and checks the new one works.</p>
         <p className="hero-alt">100% free, open source alternative to <b>1Password</b>, <b>Bitwarden</b> and <b>Keeper</b></p>

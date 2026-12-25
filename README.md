@@ -7,9 +7,9 @@
 
 The password manager that changes passwords. Business password and secrets management.
 
-100% free, open source alternative to 1Password Business, Bitwarden, Keeper, LastPass Business.
-
 Latchkey is a new seed on the Base foundation. The Lobby, owner sign-in, the local runtime and a client-encrypted vault with its browser and command-line clients exist ([docs](docs/first-vault.md)). The complete product is a build target: [CONTRACT.md](CONTRACT.md) judges every product clause done, partial or missing from the code and tests, and most are still **missing**. [ACCEPTANCE.md](ACCEPTANCE.md) describes the intended journeys.
+
+100% free, open source alternative to 1Password Business, Bitwarden, Keeper, LastPass Business.
 
 ## Run locally
 
